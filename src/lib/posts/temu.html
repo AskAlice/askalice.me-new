@@ -1,4 +1,5 @@
-<p>I bought a $50 "CMX X26 Ultra" — marketed as an Android 15 flagship phone. What
+<p>I bought a "CMX X26 Ultra" on Temu for $75.43, sold by and shipped from
+<strong>Lunatechgo</strong> as an Android 15 tablet with 24 GB of RAM and 128 GB of storage. What
 arrived was an 11-inch MediaTek tablet running Android 10 from 2019, with its specs
 spoofed and a preinstalled firmware-level backdoor from the Adups FOTA family. This is
 the teardown: what it claims, what it actually is, the command-and-control mechanism I
@@ -10,17 +11,26 @@ mechanics are deliberately left out of this public writeup.</p>
 
 <h2>1. Claimed vs. actual</h2>
 
+<p>The listing, word for word:</p>
+
+<blockquote>2026 New Android 15 Tablet, 10.1 Inch HD Display Tablet PC, 24GB RAM + 128GB ROM
+Octa-Core Processor, Dual 5G Unlocked Callable Tablet, Type-C And OTG Support, Front And Rear HD
+Cameras, High-Performance Gaming Tablet Computer, Tablet, Pad (24GB+128GB / Blue)</blockquote>
+
+<p>The seller also hosts <a href="https://img.kwcdn.com/product-file-public/2123a65448/a109a406be3d6e0f6a36cfebd4217a6c.pdf" target="_blank" rel="noopener noreferrer">a manual (PDF)</a>.
+It never names a model, calls the product only "Tablet", and in places calls it a "deposit box".</p>
+
 <table style="width:100%;border-collapse:collapse;margin:0 0 24px;font-size:15px">
   <thead><tr>
     <th style="text-align:left;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.14);color:#ece9f2">Marketed as</th>
     <th style="text-align:left;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.14);color:#ece9f2">Actually is</th>
   </tr></thead>
   <tbody>
-    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">"CMX X26 Ultra" smartphone</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Generic MediaTek reference board <code>k50v1_64_bsp</code>, ODM brand <code>alps</code></td></tr>
+    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">"CMX X26 Ultra"</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Generic MediaTek reference board <code>k50v1_64_bsp</code>, ODM brand <code>alps</code></td></tr>
     <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Android 15.0</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>Android 10</strong> (SDK 29), on an Oreo-era vendor image</td></tr>
-    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">High RAM / storage</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>4 GB / 32 GB</strong> — per the OEM's own <code>ro.product.real.*</code> props</td></tr>
-    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Modern flagship SoC</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>MT6755 Helio P10</strong> (2016), kernel <strong>3.18.119</strong></td></tr>
-    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Phone</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">11" 1280×800 incell <strong>tablet</strong> panel</td></tr>
+    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">24 GB RAM / 128 GB storage</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>4 GB / 32 GB</strong> — per the OEM's own <code>ro.product.real.*</code> props, and confirmed from Linux: 3,890,352 kB of RAM and a 31.3 GB eMMC</td></tr>
+    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">"High-performance gaming" octa-core</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)"><strong>MT6755 Helio P10</strong> (2016), kernel <strong>3.18.119</strong></td></tr>
+    <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Dual 5G</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">LTE at best: the MT6755 family has no 5G modem</td></tr>
     <tr><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Teclast M40 fingerprint</td><td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)">Spoofed <code>Teclast/M40_Plus</code> build fingerprint grafted onto an Android 10 build</td></tr>
     <tr><td style="padding:8px 12px">Security patch 2025-10-05</td><td style="padding:8px 12px">Faked-forward on a 2019-era build</td></tr>
   </tbody>
@@ -124,11 +134,19 @@ hard ceiling is the 2016 SoC and its 3.18 kernel: a device-specific LineageOS bu
 — it would need these closed MediaTek drivers ported to a far newer kernel that nobody
 ships. A treble GSI is the practical path to a clean, current-ish userspace.</p>
 
+<h3>Update, December 2026: mainline Linux</h3>
+
+<p>It went further than I expected. The tablet now boots Debian on a mainline 7.3.1 kernel, with
+stock Android kept as a fallback. The kernel patches, drivers and notes are public:
+<a href="https://github.com/AskAlice/linux-mt6750-tablet" target="_blank" rel="noopener noreferrer">AskAlice/linux-mt6750-tablet</a>,
+a fork of <a href="https://github.com/pminervini/linux-mt6750-tablet" target="_blank" rel="noopener noreferrer">pminervini's bring-up</a>
+for a sibling MT6750 tablet. The cellular modem is still a work in progress.</p>
+
 <h2>8. Where this lands legally</h2>
 
 <p><em>Not legal advice.</em> There are two distinct wrongs here, and the cleaner one
-isn't the spyware. The <strong>spec fraud</strong> — Android 10 sold as 15, a tablet sold
-as a phone, fabricated RAM and storage figures, a faked-forward security-patch date — is
+isn't the spyware. The <strong>spec fraud</strong> — Android 10 sold as 15, a 5G
+claim on an LTE chip, fabricated RAM and storage figures, a faked-forward security-patch date — is
 a straightforward deceptive-trade-practices claim (in Colorado, the Consumer Protection
 Act, with a private right of action) that needs no proof of data theft at all. The
 <strong>backdoor</strong> is the harder claim: capability and a named C2 host are provable,
@@ -141,7 +159,7 @@ settled under the FTC Act. Temu's parent has already been sued by the Arkansas A
 on deceptive-practices and data-harvesting theories; persuasive, not binding elsewhere,
 and aimed at the app rather than hardware like this. The practical routes for a device
 like this are regulator complaints (a state AG, the FTC, IC3) with the teardown as the
-evidence package — and, more valuably than any $50 refund, publishing the analysis.</p>
+evidence package — and, more valuably than any $75 refund, publishing the analysis.</p>
 
 <h3>Prior art</h3>
 <ul>
