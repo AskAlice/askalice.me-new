@@ -119,10 +119,10 @@ export const POSTS: Post[] = [
     meta: '2026 · teardown',
     indexMeta: '2026 · teardown · android, security, firmware',
     homeMeta: '2026 · teardown',
-    title: 'A $50 "Android 15 flagship" that was a 2019 tablet with a backdoor',
+    title: 'A $75 "Android 15" Temu tablet that was really Android 10 with a backdoor',
     excerpt: 'Spoofed specs, a faked patch date, and a firmware-level Adups C2 I recovered from the DEX.',
     indexExcerpt:
-      'A counterfeit "X26 Ultra": Android 10 sold as 15, a tablet sold as a phone, and a preinstalled Adups backdoor whose C2 was hidden in char[] arrays. Teardown, mechanism, and the consumer-law angle.',
+      'A counterfeit "X26 Ultra": Android 10 sold as 15, 4GB+32GB sold as 24GB+128GB, and a preinstalled Adups backdoor whose C2 was hidden in char[] arrays. Teardown, mechanism, the consumer-law angle, and a port to mainline Debian.',
   },
   {
     id: 4,
