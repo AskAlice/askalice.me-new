@@ -3,7 +3,8 @@
 arrived was an 11-inch MediaTek tablet running Android 10 from 2019, with its specs
 spoofed and a preinstalled firmware-level backdoor from the Adups FOTA family. This is
 the teardown: what it claims, what it actually is, the command-and-control mechanism I
-recovered from the firmware, and where the consumer-protection law lands.</p>
+recovered from the firmware, how it ended up running Debian on a mainline kernel, and where the
+consumer-protection law lands.</p>
 
 <p>Everything here is analysis of a device I own. Sensitive identifiers (serial, IMEI,
 eMMC CID, the Firebase API key) and the exact step-by-step unlock/root/cert-injection
@@ -132,17 +133,86 @@ the TLS interception potential lives entirely in the app layer, not the trust st
 hard ceiling is the 2016 SoC and its 3.18 kernel: a device-specific LineageOS build
 (Android 10–12) is realistic from the matching kernel sources, but "latest Android" is not
 — it would need these closed MediaTek drivers ported to a far newer kernel that nobody
-ships. A treble GSI is the practical path to a clean, current-ish userspace.</p>
+ships. A treble GSI is the practical path to a clean, current-ish userspace. (That was
+my October estimate. Section 8 is what happened next.)</p>
 
-<h3>Update, December 2026: mainline Linux</h3>
+<h2>8. Debian on a mainline kernel</h2>
 
-<p>It went further than I expected. The tablet now boots Debian on a mainline 7.3.1 kernel, with
-stock Android kept as a fallback. The kernel patches, drivers and notes are public:
+<p><em>Added December 2026.</em> I was wrong about the ceiling. The tablet now runs Debian 13 on a
+mainline Linux 7.3.1 kernel, with KDE Plasma Mobile as the desktop. Most of the credit goes to
+<a href="https://github.com/pminervini/linux-mt6750-tablet" target="_blank" rel="noopener noreferrer">pminervini's MT6750 bring-up</a>,
+which had already done the hard part on a sibling tablet: CPUs, storage, display, touch, charging,
+Wi-Fi and Bluetooth. My fork,
 <a href="https://github.com/AskAlice/linux-mt6750-tablet" target="_blank" rel="noopener noreferrer">AskAlice/linux-mt6750-tablet</a>,
-a fork of <a href="https://github.com/pminervini/linux-mt6750-tablet" target="_blank" rel="noopener noreferrer">pminervini's bring-up</a>
-for a sibling MT6750 tablet. The cellular modem is still a work in progress.</p>
+adds what this one needed.</p>
 
-<h2>8. Where this lands legally</h2>
+<figure style="margin:0 0 24px">
+  <img src="/uploads/x26-ultra-debian.png" width="1280" height="800" loading="lazy" style="display:block;width:100%;height:auto;border-radius:12px" alt="Screenshot of the tablet: an Android home screen with a large clock and an Aurora Store icon, inside KDE Plasma Mobile's status and navigation bars, with a Plasma notification warning that the battery is at 13%." />
+  <figcaption style="margin-top:8px;font-size:14px;color:#9b95aa">Android 13 in a Waydroid container, inside Plasma Mobile, on Debian. The battery warning is real too.</figcaption>
+</figure>
+
+<h3>How it boots</h3>
+
+<p>The stock bootloader stays. Mainline Linux lives in the <code>recovery</code> partition, and Debian
+sits in a folder on the same data partition Android uses, so nothing had to be repartitioned. Once a
+boot has been healthy for a minute, Debian sets the flag that makes the next boot Linux again. A kernel
+that crashes before that falls back to stock Android on the next start. My first
+image never got even that far: it reset every 25 seconds or so until I put the stock recovery back through
+the SoC's preloader. The one that finally booted uses the image header this bootloader expects, and a
+device tree that stays out of the memory the bootloader reserves for itself.</p>
+
+<h3>Same board name, different power chip</h3>
+
+<p>Both tablets call themselves <code>k50v1</code>, but the sibling has an MT6353 power-management chip and
+mine has an MT6351. The registers moved, so anything that switches its own power supply on was
+talking to the wrong address:</p>
+
+<ul>
+  <li><strong>GPU.</strong> The Mali-T860 has its own supply rail here, so the clock driver refused to start
+  it. Teaching the driver to identify the power chip first got the open-source Panfrost driver
+  running, with OpenGL ES 3.1.</li>
+  <li><strong>Wi-Fi.</strong> The radio needed the MT6351 regulator map and its 26 MHz clock buffer switched on. I
+  worked out the right bits from the stock kernel image. It now manages about 2 MB/s.</li>
+</ul>
+
+<p>Touch was a separate problem. The firmware I first extracted was missing its first 2,640 bytes, because
+the stock kernel here lays it out differently. Then the controller sometimes failed to start at all, until
+the driver followed the vendor's reset sequence: clear all four bytes of the power register, not one, and
+start the chip twice.</p>
+
+<h3>The modem</h3>
+
+<p>I found no sign of anyone running this chip's built-in modem on mainline, so I wrote a driver for it. The
+bootloader doesn't load the modem firmware when it boots <code>recovery</code>, so Linux has to: it copies the
+firmware into reserved memory, starts the modem's clocks, releases it from reset and does the handshake.
+The modem then expects the host to serve it files, including its calibration data. It gets a private copy,
+and the real partitions are only ever read, because damaging them could cost the tablet its IMEI.</p>
+
+<p>It registers on T-Mobile LTE and shows up in Plasma like any other modem. What I don't have yet is
+the internet: an early version of the driver got as far as the carrier's "buy a plan" page, and the current one, which goes
+through ModemManager, hasn't passed data at all.</p>
+
+<h3>What works, and what doesn't</h3>
+
+<table>
+  <thead><tr><th>Part</th><th>State on my unit</th></tr></thead>
+  <tbody>
+    <tr><td>Display, touch, GPU, Wi-Fi</td><td>Working</td></tr>
+    <tr><td>Android apps</td><td>Working in Waydroid, but slow: over a minute to start, and tight in 4 GB of RAM</td></tr>
+    <tr><td>Bluetooth</td><td>Finds devices; pairing not tested</td></tr>
+    <tr><td>Cellular</td><td>Registers on LTE; no usable data, SMS not tested, no calls</td></tr>
+    <tr><td>Sleep</td><td>Broken: it never wakes up, so I turned it off</td></tr>
+    <tr><td>Auto-rotation</td><td>Not working yet: the accelerometer isn't detected</td></tr>
+    <tr><td>Cameras, speakers</td><td>Not tested here</td></tr>
+  </tbody>
+</table>
+
+<p>None of this makes it the tablet in the listing. It's still a 2016 chip with 4 GB of RAM. But the
+Android and Linux versions it reports are now true, and the Adups app isn't part of the system it runs. The
+stock Android install, which I keep as the fallback, is the one from section 6. If you have one of these,
+the repo has the patches, the build steps and the list of firmware you need to copy from your own device.</p>
+
+<h2>9. Where this lands legally</h2>
 
 <p><em>Not legal advice.</em> There are two distinct wrongs here, and the cleaner one
 isn't the spyware. The <strong>spec fraud</strong> — Android 10 sold as 15, a 5G
